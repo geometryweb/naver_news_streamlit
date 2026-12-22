@@ -6,6 +6,7 @@ import os
 import re
 import json
 import html
+import base64
 import urllib.request
 import urllib.parse
 import urllib.error
@@ -15,6 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 import plotly.express as px
 import plotly.graph_objects as go
 from dotenv import load_dotenv
@@ -104,8 +106,9 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"], .main {
 }
 [data-testid="stDialog"] div[role="dialog"],
 div[role="dialog"] {
-    width: min(900px, 92vw) !important;
-    max-width: 900px !important;
+    width: min(520px, 92vw) !important;
+    max-width: 520px !important;
+    border-radius: 14px !important;
 }
 [data-testid="stSidebar"] {
     background: var(--surface-sidebar) !important;
@@ -1188,6 +1191,9 @@ def build_markdown_report(df: pd.DataFrame, query: str, total: int, keywords, ai
 def init_session():
     defaults = {
         "theme": "light",
+        "accent_color": "blue",
+        "nav_expanded": True,
+        "nav_open_group": "",
         "news_df": pd.DataFrame(),
         "last_searched": "",
         "total_count": 0,
@@ -1200,112 +1206,660 @@ def init_session():
         if k not in st.session_state:
             st.session_state[k] = v
 
+ACCENT_PALETTES = {
+    "blue": {
+        "label": "블루",
+        "accent": "#3b82f6",
+        "accent_dark": "#2563eb",
+        "accent_soft": "#eff6ff",
+        "accent_border": "#bfdbfe",
+    },
+    "teal": {
+        "label": "틸",
+        "accent": "#14b8a6",
+        "accent_dark": "#0d9488",
+        "accent_soft": "#f0fdfa",
+        "accent_border": "#99f6e4",
+    },
+    "purple": {
+        "label": "퍼플",
+        "accent": "#a855f7",
+        "accent_dark": "#9333ea",
+        "accent_soft": "#faf5ff",
+        "accent_border": "#e9d5ff",
+    },
+    "pink": {
+        "label": "핑크",
+        "accent": "#ec4899",
+        "accent_dark": "#db2777",
+        "accent_soft": "#fdf2f8",
+        "accent_border": "#fbcfe8",
+    },
+}
+
 init_session()
-st.markdown(DARK_CSS if st.session_state.theme == "dark" else LIGHT_CSS, unsafe_allow_html=True)
+_pal = ACCENT_PALETTES.get(st.session_state.accent_color, ACCENT_PALETTES["blue"])
+_is_dark = st.session_state.theme == "dark"
+_surface_bg = "#1e1e1e" if _is_dark else "#f8fafc"
+_card_bg = "#252526" if _is_dark else "#ffffff"
+_text_primary = "#f1f5f9" if _is_dark else "#1e293b"
+_text_secondary = "#cbd5e1" if _is_dark else "#475569"
+_box_border = "#3e3e42" if _is_dark else "#cbd5e1"
+_soft_bg = "#2d2d30" if _is_dark else _pal["accent_soft"]
+_border_clr = _box_border if _is_dark else _pal["accent_border"]
+
+st.markdown(DARK_CSS if _is_dark else LIGHT_CSS, unsafe_allow_html=True)
+st.markdown(
+    f"""
+    <style>
+    :root {{
+        --surface-bg: {_surface_bg};
+        --card-bg: {_card_bg};
+        --text-primary: {_text_primary};
+        --text-secondary: {_text_secondary};
+        --box-border: {_box_border};
+        --accent: {_pal['accent']};
+        --accent-dark: {_pal['accent_dark']};
+        --primary: {_pal['accent']};
+        --primary-dark: {_pal['accent_dark']};
+        --accent-soft: {_soft_bg};
+        --accent-border: {_border_clr};
+    }}
+    html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"], .main {{
+        background-color: var(--surface-bg) !important;
+        color: var(--text-primary) !important;
+        font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif !important;
+    }}
+    /* Streamlit 기본 헤더, 사이드바 숨김 */
+    [data-testid="stHeader"],
+    [data-testid="stSidebar"],
+    [data-testid="collapsedControl"],
+    [data-testid="stExpandSidebarButton"] {{
+        display: none !important;
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }}
+    /* 숨겨진 트리거 버튼: display:none 대신 오프스크린 배치 (React 클릭 이벤트 정상 동작 보장) */
+    .st-key-v2g_hidden_triggers {{
+        position: fixed !important;
+        left: -9999px !important;
+        top: -9999px !important;
+        width: 1px !important;
+        height: 1px !important;
+        opacity: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+    }}
+    /* 본문 영역: 좌측 슬라이드 메뉴(220px + 여백 28px = 248px)와 절대 겹치지 않게 배치 */
+    [data-testid="stMainBlockContainer"],
+    .main .block-container {{
+        max-width: 1280px !important;
+        margin: 0 auto !important;
+        padding-top: 16px !important;
+        padding-right: 20px !important;
+        padding-bottom: 24px !important;
+        padding-left: 248px !important;
+        transition: padding-left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }}
+    /* 팝업창(다이얼로그) 적정 크기 고정 (화면 덮지 않음) */
+    [data-testid="stDialog"] div[role="dialog"],
+    div[role="dialog"] {{
+        width: min(520px, 92vw) !important;
+        max-width: 520px !important;
+        border-radius: 14px !important;
+    }}
+    /* 다크/라이트 모드 위젯 라벨 및 셀렉트박스 가독성 보장 */
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label {{
+        color: var(--text-primary) !important;
+        font-size: 14px !important;
+    }}
+    [data-testid="stSelectbox"] div[role="group"],
+    [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+    [data-testid="stSelectbox"] div[data-baseweb="select"] > div > div {{
+        background-color: { '#2d2d30' if _is_dark else '#ffffff' } !important;
+        color: var(--text-primary) !important;
+        border-color: var(--box-border) !important;
+    }}
+    [data-testid="stSelectbox"] input[role="combobox"],
+    [data-testid="stSelectbox"] div[role="group"] button,
+    [data-testid="stSelectbox"] div[data-baseweb="select"] input,
+    [data-testid="stSelectbox"] div[data-baseweb="select"] span,
+    [data-testid="stSelectbox"] svg {{
+        color: var(--text-primary) !important;
+        fill: var(--text-primary) !important;
+    }}
+    /* video_to_gif 동일 좌측 접이식 슬라이드 내비게이션 메뉴 */
+    .v2g-sidebar {{
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        height: calc(100vh - 32px);
+        width: { '220px' if st.session_state.nav_expanded else '48px' };
+        background-color: var(--card-bg);
+        border: 1px solid var(--box-border);
+        border-radius: 12px;
+        padding: 8px 6px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        z-index: 999;
+        transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }}
+    .v2g-nav-top, .v2g-nav-bottom {{
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }}
+    .v2g-nav-sep {{
+        height: 1px;
+        background-color: var(--box-border);
+        margin: 6px 4px;
+    }}
+    .v2g-nav-item {{
+        width: 100%;
+        min-height: 36px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        color: var(--text-primary) !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none !important;
+        white-space: nowrap;
+        cursor: pointer;
+    }}
+    .v2g-nav-item:hover {{
+        background-color: { '#3a3a3f' if _is_dark else '#f1f5f9' };
+        color: var(--accent) !important;
+    }}
+    .v2g-nav-icon-wrap {{
+        width: 20px;
+        min-width: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }}
+    .v2g-nav-icon {{
+        width: 18px;
+        height: 18px;
+        stroke: { '#e2e8f0' if _is_dark else '#334155' };
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }}
+    .v2g-nav-label {{
+        opacity: { '1' if st.session_state.nav_expanded else '0' };
+        transition: opacity 0.15s ease;
+    }}
+    .v2g-nav-header-text {{
+        color: var(--accent) !important;
+        font-weight: 700 !important;
+    }}
+    .v2g-nav-sublist {{
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding-left: 30px;
+    }}
+    .v2g-nav-sub-btn {{
+        width: 100%;
+        padding: 6px 10px;
+        border-left: 3px solid transparent;
+        border-radius: 4px;
+        color: var(--text-secondary) !important;
+        font-size: 14px !important;
+        text-decoration: none !important;
+        white-space: nowrap;
+    }}
+    .v2g-nav-sub-btn:hover {{
+        background-color: { '#3a3a3f' if _is_dark else '#f1f5f9' };
+    }}
+    .v2g-nav-sub-btn.active {{
+        color: var(--accent) !important;
+        font-weight: 700 !important;
+        border-left-color: var(--accent);
+    }}
+    .v2g-donate-btn {{
+        color: { '#fbbf24' if _is_dark else '#b45309' } !important;
+    }}
+    @media (max-width: 768px) {{
+        .main .block-container {{
+            padding: 16px 12px 20px 68px !important;
+        }}
+    }}
+    /* 우측 상단 제목 박스 (.workspace-header) */
+    .workspace-header {{
+        background-color: var(--card-bg) !important;
+        border: 1px solid var(--box-border) !important;
+        border-radius: 12px !important;
+        padding: 12px 16px !important;
+        margin-bottom: 10px !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }}
+    .workspace-header .title-group {{
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }}
+    .workspace-header .app-title {{
+        margin: 0 !important;
+        font-size: 20px !important;
+        font-weight: 700 !important;
+        color: var(--text-primary) !important;
+    }}
+    .engine-status-badge {{
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-primary);
+        border: 1px solid var(--accent-border);
+        background-color: var(--surface-bg);
+    }}
+    /* 검색 폼 및 KPI 카드 */
+    [data-testid="stForm"] {{
+        background-color: var(--card-bg) !important;
+        border: 1px solid var(--box-border) !important;
+        border-radius: 12px !important;
+        padding: 12px 14px !important;
+    }}
+    .kpi-card {{
+        background-color: var(--card-bg) !important;
+        border: 1px solid var(--box-border) !important;
+        border-radius: 12px !important;
+    }}
+    /* 선택한 테마 색상을 위젯에 적용 (항목 박스는 기본 테두리 유지) */
+    [data-testid="stFormSubmitButton"] button,
+    [data-testid="stFormSubmitButton"] button:focus,
+    .stButton > button[kind="primary"],
+    [class*="st-key-bm_"] button,
+    [data-testid="stDownloadButton"] button {{
+        background: var(--accent) !important;
+        background-color: var(--accent) !important;
+        border-color: var(--accent) !important;
+        color: #ffffff !important;
+    }}
+    [data-testid="stFormSubmitButton"] button:hover,
+    .stButton > button[kind="primary"]:hover,
+    [class*="st-key-bm_"] button:hover,
+    [data-testid="stDownloadButton"] button:hover {{
+        background: var(--accent-dark) !important;
+        background-color: var(--accent-dark) !important;
+        border-color: var(--accent-dark) !important;
+        color: #ffffff !important;
+    }}
+    /* 최근 검색 버튼 및 입력/셀렉트 위젯 테두리 */
+    [class*="st-key-hist_"] button {{
+        border: 1px solid var(--accent-border) !important;
+        background-color: var(--accent-soft) !important;
+        color: var(--text-primary) !important;
+    }}
+    [class*="st-key-hist_"] button:hover {{
+        border-color: var(--accent) !important;
+        color: var(--accent) !important;
+    }}
+    [data-testid="stTextInput"] input,
+    [data-testid="stTextInput"] div[data-baseweb="input"],
+    [data-testid="stSelectbox"] div[role="group"],
+    [data-testid="stDateInput"] input {{
+        border-color: var(--accent-border) !important;
+    }}
+    /* 탭 활성 색상 */
+    button[data-baseweb="tab"][aria-selected="true"],
+    button[data-baseweb="tab"][aria-selected="true"] p {{
+        color: var(--accent) !important;
+    }}
+    [data-baseweb="tab-highlight"] {{
+        background-color: var(--accent) !important;
+    }}
+    /* 토글 스위치 및 체크박스 활성 색상 (Streamlit 최신 DOM 포함) */
+    [data-testid="stCheckbox"] label:has(input:checked) > div:first-of-type,
+    [data-testid="stToggle"] label:has(input:checked) > div:first-of-type,
+    .st-key-dedup_toggle label:has(input:checked) > div:first-of-type,
+    label[data-baseweb="checkbox"]:has(input:checked) > div:first-of-type,
+    [data-testid="stCheckbox"] div:has(> input:checked),
+    [data-testid="stToggle"] div:has(> input:checked) {{
+        background-color: var(--accent) !important;
+        border-color: var(--accent) !important;
+    }}
+    /* 섹션 라벨은 기본 텍스트 색상 유지, 포커스 테두리만 테마 적용 */
+    .section-label {{
+        color: var(--text-primary) !important;
+    }}
+    [data-testid="stTextInput"] input:focus,
+    [data-testid="stSelectbox"] div[role="group"]:focus-within {{
+        border-color: var(--accent) !important;
+        box-shadow: 0 0 0 2px var(--accent-soft) !important;
+    }}
+    /* 카카오페이 QR 래퍼 */
+    .qr-wrapper {{
+        background: #ffffff;
+        border: 1px solid var(--box-border);
+        border-radius: 14px;
+        padding: 14px;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        margin: 8px auto 12px auto;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 # ═══════════════════════════════════════════════════════════
-#  SIDEBAR
+#  COMMON DIALOGS (이용약관 / 개인정보 / 라이선스 / 사용방법 / 후원)
 # ═══════════════════════════════════════════════════════════
-with st.sidebar:
-    st.markdown(
-        "<div class='sidebar-brand'><h2>⚡ NewsPulse</h2>"
-        "<p>Naver News Intelligence Dashboard</p></div>",
-        unsafe_allow_html=True,
+@st.dialog("이용 약관")
+def show_terms_dialog():
+    terms_html = (
+        '<div class="terms-rule-box"><b>제1조 (목적)</b><br>'
+        '본 약관은 NewsPulse 뉴스 인텔리전스 대시보드(이하 "서비스")의 이용 조건 및 절차, 운영자와 이용자 간의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.</div>'
+        '<div class="terms-rule-box"><b>제2조 (서비스 내용 및 데이터 출처)</b><br>'
+        '본 서비스는 네이버 검색 오픈 API(NCP API Gateway)를 통해 실시간 뉴스 메타데이터(제목, 요약, 링크, 발행일)를 수집, 시각화합니다. 개별 기사의 저작권 및 내용에 대한 권리는 각 언론사 및 원저작권자에게 귀속됩니다.</div>'
+        '<div class="terms-rule-box"><b>제3조 (이용자의 의무 및 저작권 준수)</b><br>'
+        '이용자는 본 서비스를 통해 조회하거나 다운로드(CSV/Markdown)한 뉴스 데이터를 대한민국 저작권법 및 관련 법령이 허용하는 범위 내에서만 이용해야 하며, 무단 전재, 재배포, 상업적 도용으로 발생하는 민형사상 책임은 전적으로 이용자 본인에게 있습니다.</div>'
+        '<div class="terms-rule-box"><b>제4조 (자동 분석 결과 및 기술적 면책)</b><br>'
+        '본 서비스가 제공하는 키워드 추출, 감성 분석, 유사 기사 클러스터링 및 요약 브리핑은 자동화된 참고 정보일 뿐이며, 정확성, 완전성, 투자 판단 등에 대해 보증하지 않습니다.</div>'
     )
-
-    toggle_text = "☀️ 라이트 모드" if st.session_state.theme == "dark" else "🌙 다크 모드"
-    if st.button(toggle_text, key="theme_toggle", width="stretch"):
-        st.session_state.theme = "light" if st.session_state.theme == "dark" else "dark"
+    st.markdown(terms_html, unsafe_allow_html=True)
+    if st.button("닫기", key="close_terms_btn", width="stretch"):
         st.rerun()
 
-    st.markdown("<div class='section-label'>검색 설정</div>", unsafe_allow_html=True)
-    with st.form(key="search_form"):
-        search_input = st.text_input(
-            "검색어",
-            value=st.session_state.search_query_val,
-            placeholder="예) AI 반도체, 삼성전자, 금리 …",
-            label_visibility="collapsed",
-        )
-        display_count = st.select_slider(
-            "수집 기사 수 (페이징 자동 수집)",
-            options=[20, 50, 100, 200, 300, 500],
-            value=100,
-        )
-        sort_map = {"정확도순": "sim", "최신순": "date"}
-        sort_label = st.selectbox("정렬 기준", list(sort_map.keys()))
-        search_btn = st.form_submit_button("🔍 검색 및 분석 실행", width="stretch")
 
-    # ── 워치리스트 (관심 키워드 모니터링) ────────────────────
-    st.markdown("<div class='section-label'>워치리스트</div>", unsafe_allow_html=True)
-    wl_cols = st.columns(2)
-    for idx, kw in enumerate(st.session_state.watchlist):
-        with wl_cols[idx % 2]:
-            if st.button(f"📌 {kw}", key=f"wl_{kw}", width="stretch"):
-                st.session_state.search_query_val = kw
-                with st.spinner(f"'{kw}' 수집 중…"):
-                    df_new, tot_new = run_news_search(kw, display_count, sort_map[sort_label], _env_mtime())
-                    st.session_state.news_df = df_new
-                    st.session_state.total_count = tot_new
-                    st.session_state.last_searched = kw
-                    st.session_state.ai_briefing = ""
-                st.rerun()
-
-    with st.expander("➕ 워치리스트 편집"):
-        new_wl = st.text_input("추가할 키워드", key="new_wl_input", placeholder="키워드 입력")
-        c_add, c_del = st.columns(2)
-        if c_add.button("추가", key="wl_add_btn", width="stretch") and new_wl.strip():
-            if new_wl.strip() not in st.session_state.watchlist:
-                st.session_state.watchlist.append(new_wl.strip())
-                st.rerun()
-        if st.session_state.watchlist:
-            del_target = st.selectbox("삭제할 키워드", st.session_state.watchlist, key="wl_del_sel")
-            if c_del.button("삭제", key="wl_del_btn", width="stretch"):
-                st.session_state.watchlist.remove(del_target)
-                st.rerun()
-
-    # ── 최근 검색 ───────────────────────────────────────────
-    if st.session_state.search_history:
-        st.markdown("<div class='section-label'>최근 검색</div>", unsafe_allow_html=True)
-        for h in st.session_state.search_history[-3:][::-1]:
-            if st.button(f"↺ {h}", key=f"hist_{h}", width="stretch"):
-                st.session_state.search_query_val = h
-                with st.spinner(f"'{h}' 검색 중…"):
-                    df_new, tot_new = run_news_search(h, display_count, sort_map[sort_label], _env_mtime())
-                    st.session_state.news_df = df_new
-                    st.session_state.total_count = tot_new
-                    st.session_state.last_searched = h
-                st.rerun()
-
+@st.dialog("개인정보 보호")
+def show_privacy_dialog():
     st.markdown(
-        "<p class='footer-note'>NewsPulse · Naver Open API + Analytics<br>© 2026 PyLab</p>",
+        '<div class="terms-rule-box"><b>세션 데이터 및 개인정보 처리 안내</b><br>'
+        '이용자의 검색 기록, 워치리스트, 스크랩 목록은 현재 브라우저 세션 메모리에만 임시 보관되며, 운영자의 외부 서버에 영구 저장되거나 제3자에게 제공되지 않습니다.</div>'
+        '<div class="terms-rule-box"><b>API 키 보안</b><br>'
+        '입력하신 API 키는 현재 세션 내에서만 사용되며 외부로 전송되거나 저장되지 않습니다.</div>',
         unsafe_allow_html=True,
     )
+    if st.button("닫기", key="close_privacy_btn", width="stretch"):
+        st.rerun()
 
-# ── 검색 실행 ───────────────────────────────────────────────
-if search_btn:
-    q = search_input.strip()
-    if not q:
-        st.sidebar.warning("검색어를 입력하세요.")
+
+@st.dialog("오픈소스 라이선스")
+def show_license_dialog():
+    st.markdown(
+        '<div class="terms-rule-box"><b>오픈소스 라이선스 고지 (Open Source Licenses)</b><br>'
+        '본 서비스는 아래 오픈소스 소프트웨어 및 폰트를 기반으로 제작되었습니다.'
+        '<table class="oss-table"><thead><tr><th>라이브러리 / 리소스</th><th>용도</th><th>라이선스</th></tr></thead><tbody>'
+        '<tr><td><b>Python</b></td><td>런타임 환경</td><td>PSF License</td></tr>'
+        '<tr><td><b>Streamlit</b></td><td>웹 대시보드 프레임워크</td><td>Apache License 2.0</td></tr>'
+        '<tr><td><b>Pandas</b></td><td>데이터 정제 및 통계 분석</td><td>BSD 3-Clause License</td></tr>'
+        '<tr><td><b>Plotly</b></td><td>인터랙티브 데이터 시각화</td><td>MIT License</td></tr>'
+        '<tr><td><b>python-dotenv</b></td><td>환경 변수(.env) 관리</td><td>BSD 3-Clause License</td></tr>'
+        '<tr><td><b>Pretendard / Noto Sans KR</b></td><td>다국어 웹 타이포그래피</td><td>SIL Open Font License 1.1</td></tr>'
+        '</tbody></table></div>',
+        unsafe_allow_html=True,
+    )
+    if st.button("닫기", key="close_license_btn", width="stretch"):
+        st.rerun()
+
+
+@st.dialog("사용 방법")
+def show_help_dialog():
+    st.markdown(
+        '<div class="terms-rule-box"><b>NewsPulse 사용 안내</b><br>'
+        '1. 좌측 사이드바에서 검색어와 수집 기사 수, 정렬 기준을 선택하고 검색을 실행하세요.<br>'
+        '2. 워치리스트에 관심 키워드를 등록하면 클릭 한 번으로 즉시 뉴스를 수집할 수 있습니다.<br>'
+        '3. 상단 탭(뉴스 피드, 심층 인사이트, 이슈 브리핑, 키워드 비교 등)에서 다각도 분석 결과를 확인하세요.</div>'
+        '<div class="terms-rule-box"><b>개발자 정보</b><br>'
+        '제작: PyLab (Kim Jeongman)<br>'
+        '블로그: <a href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer">https://blog.naver.com/jungman3</a></div>',
+        unsafe_allow_html=True,
+    )
+    if st.button("닫기", key="close_help_btn", width="stretch"):
+        st.rerun()
+
+
+@st.dialog("개발자에게 커피 사주기")
+def show_donate_dialog():
+    qr_path = Path(__file__).parent / "resources" / "images" / "kakaopay_qr.png"
+    st.markdown(
+        "<p style='text-align:center; font-size:14px; margin-bottom:8px;'>"
+        "도구가 유용하셨다면 따뜻한 커피 한 잔으로 응원해 주세요!"
+        "</p>",
+        unsafe_allow_html=True,
+    )
+    if qr_path.exists():
+        b64 = base64.b64encode(qr_path.read_bytes()).decode("ascii")
+        st.markdown(
+            f"<div style='text-align:center;'>"
+            f"<div class='qr-wrapper'>"
+            f"<img src='data:image/png;base64,{b64}' width='180' height='180' alt='카카오페이 QR코드' />"
+            f"</div></div>",
+            unsafe_allow_html=True,
+        )
     else:
-        st.session_state.search_query_val = q
-        with st.spinner(f"🔍 '{q}' 뉴스 {display_count}건 수집 및 분석 중…"):
-            df_new, tot_new = run_news_search(q, display_count, sort_map[sort_label], _env_mtime())
-            st.session_state.news_df = df_new
-            st.session_state.total_count = tot_new
-            st.session_state.last_searched = q
-            st.session_state.ai_briefing = ""
-            st.session_state.qa_history = []
-            hist = st.session_state.search_history
-            if q not in hist:
-                hist.append(q)
-                st.session_state.search_history = hist[-10:]
+        st.warning("QR 코드 이미지를 찾을 수 없습니다.")
+    st.markdown(
+        "<p style='text-align:center; font-size:13px; color:#64748b; margin-top:4px;'>"
+        "스마트폰 카메라로 QR코드를 스캔해 주세요."
+        "</p>",
+        unsafe_allow_html=True,
+    )
+    c1, c2, c3 = st.columns([1, 2, 1])
+    with c2:
+        if st.button("닫기", key="close_donate_btn", width="stretch"):
+            st.rerun()
+
+
+# ═══════════════════════════════════════════════════════════
+#  LEFT COLLAPSIBLE SLIDE NAV (app-common-slide-nav-spec)
+# ═══════════════════════════════════════════════════════════
+# 숨겨진 Streamlit 트리거 버튼 (오프스크린 배치, WebSocket rerun 전용)
+_open_dlg = None
+with st.container(key="v2g_hidden_triggers"):
+    if st.button("v2g_theme_light", key="v2g_btn_theme_light"):
+        st.session_state.theme = "light"
+        st.rerun()
+    if st.button("v2g_theme_dark", key="v2g_btn_theme_dark"):
+        st.session_state.theme = "dark"
+        st.rerun()
+    for _ak in ACCENT_PALETTES:
+        if st.button(f"v2g_accent_{_ak}", key=f"v2g_btn_accent_{_ak}"):
+            st.session_state.accent_color = _ak
+            st.rerun()
+    if st.button("v2g_terms", key="v2g_btn_terms"):
+        _open_dlg = "terms"
+    if st.button("v2g_privacy", key="v2g_btn_privacy"):
+        _open_dlg = "privacy"
+    if st.button("v2g_license", key="v2g_btn_license"):
+        _open_dlg = "license"
+    if st.button("v2g_help", key="v2g_btn_help"):
+        _open_dlg = "help"
+    if st.button("v2g_donate", key="v2g_btn_donate"):
+        _open_dlg = "donate"
+
+if _open_dlg == "terms":
+    show_terms_dialog()
+elif _open_dlg == "privacy":
+    show_privacy_dialog()
+elif _open_dlg == "license":
+    show_license_dialog()
+elif _open_dlg == "help":
+    show_help_dialog()
+elif _open_dlg == "donate":
+    show_donate_dialog()
+
+_svg_menu = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><line x1="2.5" y1="5" x2="15.5" y2="5"/><line x1="2.5" y1="9" x2="15.5" y2="9"/><line x1="2.5" y1="13" x2="15.5" y2="13"/></svg>'
+_svg_sun = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><circle cx="9" cy="9" r="3.2"/><line x1="9" y1="2" x2="9" y2="4"/><line x1="9" y1="14" x2="9" y2="16"/><line x1="2" y1="9" x2="4" y2="9"/><line x1="14" y1="9" x2="16" y2="9"/><line x1="4.1" y1="4.1" x2="5.5" y2="5.5"/><line x1="12.5" y1="12.5" x2="13.9" y2="13.9"/><line x1="13.9" y1="4.1" x2="12.5" y2="5.5"/><line x1="5.5" y1="12.5" x2="4.1" y2="13.9"/></svg>'
+_svg_palette = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><path d="M9 2.2a6.8 6.8 0 1 0 0 13.6c1 0 1.6-.6 1.6-1.4 0-.4-.2-.8-.4-1.1-.2-.3-.3-.6-.3-1 0-.7.6-1.3 1.4-1.3h1.6a2.9 2.9 0 0 0 2.9-2.9A6.4 6.4 0 0 0 9 2.2z"/><circle cx="5.8" cy="8.2" r=".8"/><circle cx="7.6" cy="5.5" r=".8"/><circle cx="10.8" cy="5.5" r=".8"/><circle cx="12.6" cy="8.2" r=".8"/></svg>'
+_svg_doc = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><path d="M4.5 2.5h6l3 3v10h-9z"/><polyline points="10.5 2.5 10.5 5.5 13.5 5.5"/><line x1="6.5" y1="8.5" x2="11.5" y2="8.5"/><line x1="6.5" y1="11.5" x2="11.5" y2="11.5"/></svg>'
+_svg_lock = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><rect x="4" y="8" width="10" height="7.5" rx="1.5"/><path d="M6.2 8V5.8a2.8 2.8 0 0 1 5.6 0V8"/></svg>'
+_svg_license = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><circle cx="9" cy="7" r="4"/><path d="M6.8 10.5L6 15.5l3-1.6 3 1.6-.8-5"/></svg>'
+_svg_help = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5"/><path d="M7.2 7a1.9 1.9 0 0 1 3.7.6c0 1.2-1.9 1.6-1.9 2.8"/><circle cx="9" cy="13" r=".6"/></svg>'
+_svg_coffee = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><path d="M3.5 7.5h8.5v4.5a3.5 3.5 0 0 1-3.5 3.5H7a3.5 3.5 0 0 1-3.5-3.5z"/><path d="M12 8.5h1.5a1.8 1.8 0 0 1 0 3.6H12"/><line x1="5.5" y1="3" x2="5.5" y2="5"/><line x1="8" y1="2.5" x2="8" y2="5"/><line x1="10.5" y1="3" x2="10.5" y2="5"/></svg>'
+
+_l_act = "active" if st.session_state.theme == "light" else ""
+_d_act = "active" if st.session_state.theme == "dark" else ""
+_theme_sub_html = (
+    f'<div class="v2g-nav-sublist" id="v2g-sub-theme" style="display:none;">'
+    f'<button type="button" data-v2g-trigger="v2g_btn_theme_light" class="v2g-nav-sub-btn {_l_act}" style="border-top:none;border-right:none;border-bottom:none;background:transparent;text-align:left;cursor:pointer;">라이트</button>'
+    f'<button type="button" data-v2g-trigger="v2g_btn_theme_dark" class="v2g-nav-sub-btn {_d_act}" style="border-top:none;border-right:none;border-bottom:none;background:transparent;text-align:left;cursor:pointer;">다크</button>'
+    f'</div>'
+)
+
+_accent_items = "".join(
+    f'<button type="button" data-v2g-trigger="v2g_btn_accent_{k}" class="v2g-nav-sub-btn {"active" if st.session_state.accent_color == k else ""}" style="border-top:none;border-right:none;border-bottom:none;background:transparent;text-align:left;cursor:pointer;">{v["label"]}</button>'
+    for k, v in ACCENT_PALETTES.items()
+)
+_accent_sub_html = f'<div class="v2g-nav-sublist" id="v2g-sub-accent" style="display:none;">{_accent_items}</div>'
+
+_sidebar_html = (
+    f'<aside class="v2g-sidebar" id="v2g-sidebar">'
+    f'  <div class="v2g-nav-top">'
+    f'    <button type="button" data-v2g-toggle="sidebar" class="v2g-nav-item" style="border:none;background:transparent;" title="메뉴 접기/펼치기">'
+    f'      <span class="v2g-nav-icon-wrap">{_svg_menu}</span>'
+    f'      <span class="v2g-nav-label v2g-nav-header-text">설정</span>'
+    f'    </button>'
+    f'    <button type="button" data-v2g-group="v2g-sub-theme" class="v2g-nav-item" style="border:none;background:transparent;" title="화면 모드">'
+    f'      <span class="v2g-nav-icon-wrap">{_svg_sun}</span>'
+    f'      <span class="v2g-nav-label">화면 모드</span>'
+    f'    </button>'
+    f'    {_theme_sub_html}'
+    f'    <button type="button" data-v2g-group="v2g-sub-accent" class="v2g-nav-item" style="border:none;background:transparent;" title="테마 색상">'
+    f'      <span class="v2g-nav-icon-wrap">{_svg_palette}</span>'
+    f'      <span class="v2g-nav-label">테마 색상</span>'
+    f'    </button>'
+    f'    {_accent_sub_html}'
+    f'  </div>'
+    f'  <div class="v2g-nav-bottom">'
+    f'    <div class="v2g-nav-sep"></div>'
+    f'    <button type="button" data-v2g-trigger="v2g_btn_terms" class="v2g-nav-item" style="border:none;background:transparent;" title="이용 약관">'
+    f'      <span class="v2g-nav-icon-wrap">{_svg_doc}</span>'
+    f'      <span class="v2g-nav-label">이용 약관</span>'
+    f'    </button>'
+    f'    <button type="button" data-v2g-trigger="v2g_btn_privacy" class="v2g-nav-item" style="border:none;background:transparent;" title="개인정보 보호">'
+    f'      <span class="v2g-nav-icon-wrap">{_svg_lock}</span>'
+    f'      <span class="v2g-nav-label">개인정보 보호</span>'
+    f'    </button>'
+    f'    <button type="button" data-v2g-trigger="v2g_btn_license" class="v2g-nav-item" style="border:none;background:transparent;" title="오픈소스 라이선스">'
+    f'      <span class="v2g-nav-icon-wrap">{_svg_license}</span>'
+    f'      <span class="v2g-nav-label">오픈소스 라이선스</span>'
+    f'    </button>'
+    f'    <button type="button" data-v2g-trigger="v2g_btn_help" class="v2g-nav-item" style="border:none;background:transparent;" title="사용 방법">'
+    f'      <span class="v2g-nav-icon-wrap">{_svg_help}</span>'
+    f'      <span class="v2g-nav-label">사용 방법</span>'
+    f'    </button>'
+    f'    <button type="button" data-v2g-trigger="v2g_btn_donate" class="v2g-nav-item v2g-donate-btn" style="border:none;background:transparent;" title="개발자 후원">'
+    f'      <span class="v2g-nav-icon-wrap">{_svg_coffee}</span>'
+    f'      <span class="v2g-nav-label">개발자 후원</span>'
+    f'    </button>'
+    f'  </div>'
+    f'</aside>'
+)
+st.markdown(_sidebar_html, unsafe_allow_html=True)
+
+# 부모 DOM에 실제 실행되는 JS 이벤트 바인딩 (st.markdown은 <script>를 실행하지 않으므로 components.html 사용)
+components.html(
+    """
+    <script>
+    (function() {
+        const doc = window.parent.document;
+        const win = window.parent;
+        if (typeof win.__v2gExpanded === "undefined") {
+            win.__v2gExpanded = true;
+        }
+        if (typeof win.__v2gOpenGroup === "undefined") {
+            win.__v2gOpenGroup = "";
+        }
+
+        function applySidebarState() {
+            const sb = doc.getElementById("v2g-sidebar");
+            if (!sb) return;
+            const exp = !!win.__v2gExpanded;
+            sb.style.width = exp ? "220px" : "48px";
+            sb.querySelectorAll(".v2g-nav-label").forEach(el => {
+                el.style.opacity = exp ? "1" : "0";
+            });
+            sb.querySelectorAll(".v2g-nav-sublist").forEach(el => {
+                el.style.display = (exp && win.__v2gOpenGroup === el.id) ? "flex" : "none";
+            });
+            const block = doc.querySelector('[data-testid="stMainBlockContainer"]') || doc.querySelector(".main .block-container");
+            if (block && win.innerWidth > 768) {
+                block.style.setProperty("padding-left", exp ? "248px" : "76px", "important");
+            }
+        }
+
+        function bindSidebar() {
+            applySidebarState();
+            if (win.__v2gDocBound) return;
+            win.__v2gDocBound = true;
+
+            doc.addEventListener("click", function(e) {
+                const sb = doc.getElementById("v2g-sidebar");
+                if (!sb || !sb.contains(e.target)) return;
+                const btn = e.target.closest("button");
+                if (!btn) return;
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (btn.dataset.v2gToggle === "sidebar") {
+                    win.__v2gExpanded = !win.__v2gExpanded;
+                    if (!win.__v2gExpanded) {
+                        win.__v2gOpenGroup = "";
+                    }
+                    applySidebarState();
+                    return;
+                }
+
+                if (btn.dataset.v2gGroup) {
+                    const gid = btn.dataset.v2gGroup;
+                    if (!win.__v2gExpanded) {
+                        win.__v2gExpanded = true;
+                        win.__v2gOpenGroup = gid;
+                    } else {
+                        win.__v2gOpenGroup = (win.__v2gOpenGroup === gid) ? "" : gid;
+                    }
+                    applySidebarState();
+                    return;
+                }
+
+                if (btn.dataset.v2gTrigger) {
+                    const keyCls = ".st-key-" + btn.dataset.v2gTrigger + " button";
+                    const targetBtn = doc.querySelector(keyCls);
+                    if (targetBtn) {
+                        targetBtn.click();
+                    }
+                }
+            });
+        }
+
+        bindSidebar();
+        setTimeout(bindSidebar, 150);
+    })();
+    </script>
+    """,
+    height=0,
+)
 
 if st.session_state.news_df.empty and not st.session_state.last_searched:
-    with st.spinner("초기 뉴스 데이터를 불러오는 중…"):
-        df_init, tot_init = run_news_search(st.session_state.search_query_val, 100, "sim", _env_mtime())
+    with st.spinner("초기 뉴스 데이터를 불러오는 중..."):
+        df_init, tot_init = run_news_search(st.session_state.search_query_val, 30, "sim", _env_mtime())
         st.session_state.news_df = df_init
         st.session_state.total_count = tot_init
         st.session_state.last_searched = st.session_state.search_query_val
+        if st.session_state.search_query_val not in st.session_state.search_history:
+            st.session_state.search_history = [st.session_state.search_query_val]
 
 # ═══════════════════════════════════════════════════════════
 #  MAIN DASHBOARD
@@ -1325,14 +1879,82 @@ POS_CLR = "#16a34a"
 NEG_CLR = "#dc2626"
 NEU_CLR = "#64748b"
 
+# 1번: 상단 제목 박스 (video_to_gif workspace-header 규격)
 st.markdown(
-    f"<div class='hero'>"
-    f"<h1>⚡ NewsPulse 뉴스 인텔리전스</h1>"
-    f"<p>키워드 <b style='color:{ACCENT}'>« {_esc(last_q or '—')} »</b> 실시간 수집 · "
-    f"언론사 정밀 매핑 · 감성 분석 · 중복 클러스터링 · AI 브리핑</p>"
+    f"<div class='workspace-header'>"
+    f"<div class='title-group'>"
+    f"<h1 class='app-title'>⚡ NewsPulse 뉴스 인텔리전스</h1>"
+    f"<span class='engine-status-badge'>키워드: {_esc(last_q or '-')}</span>"
+    f"</div>"
+    f"<span style='font-size:13px; color:var(--text-secondary);'>실시간 수집 / 감성 분석 / AI 브리핑</span>"
     f"</div>",
     unsafe_allow_html=True,
 )
+
+# 2번: 검색 설정 박스
+count_options = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+sort_map = {"정확순": "sim", "최신 순": "date"}
+
+with st.form(key="search_form"):
+    sc1, sc2, sc3, sc4 = st.columns([4.0, 1.5, 1.5, 1.4], vertical_alignment="bottom")
+    with sc1:
+        search_input = st.text_input(
+            "검색어",
+            value=st.session_state.search_query_val,
+            placeholder="검색어를 입력하세요 (예: AI 반도체, 삼성전자, 금리)",
+        )
+    with sc2:
+        display_count = st.selectbox(
+            "수집 기사 수",
+            options=count_options,
+            index=count_options.index(30),
+        )
+    with sc3:
+        sort_label = st.selectbox("정렬 기준", list(sort_map.keys()))
+    with sc4:
+        search_btn = st.form_submit_button("검색 실행", width="stretch")
+
+if search_btn:
+    q = search_input.strip()
+    if not q:
+        st.warning("검색어를 입력하세요.")
+    else:
+        st.session_state.search_query_val = q
+        with st.spinner(f"'{q}' 뉴스 {display_count}건 수집 및 분석 중..."):
+            df_new, tot_new = run_news_search(q, display_count, sort_map[sort_label], _env_mtime())
+            st.session_state.news_df = df_new
+            st.session_state.total_count = tot_new
+            st.session_state.last_searched = q
+            st.session_state.ai_briefing = ""
+            st.session_state.qa_history = []
+            hist = [item for item in st.session_state.search_history if item != q]
+            hist.append(q)
+            st.session_state.search_history = hist[-5:]
+        st.rerun()
+
+# 3번: 최근 검색 리스트 (최근 5개, 항목별 삭제 버튼, 긴 검색어 자동 자르기)
+recent_items = st.session_state.search_history[-5:][::-1]
+if recent_items:
+    st.markdown("<div class='section-label' style='margin-top:4px; margin-bottom:6px;'>최근 검색</div>", unsafe_allow_html=True)
+    r_cols = st.columns(5)
+    for idx, h in enumerate(recent_items):
+        short_h = h if len(h) <= 10 else h[:10] + "..."
+        with r_cols[idx]:
+            b_col, x_col = st.columns([4, 1], gap="small")
+            with b_col:
+                if st.button(short_h, key=f"hist_run_{idx}_{h}", help=h, width="stretch"):
+                    st.session_state.search_query_val = h
+                    with st.spinner(f"'{h}' 검색 중..."):
+                        df_new, tot_new = run_news_search(h, display_count, sort_map[sort_label], _env_mtime())
+                        st.session_state.news_df = df_new
+                        st.session_state.total_count = tot_new
+                        st.session_state.last_searched = h
+                        st.session_state.ai_briefing = ""
+                    st.rerun()
+            with x_col:
+                if st.button("✕", key=f"hist_del_{idx}_{h}", help=f"'{h}' 삭제", width="stretch"):
+                    st.session_state.search_history = [item for item in st.session_state.search_history if item != h]
+                    st.rerun()
 
 if df.empty:
     st.markdown(
@@ -1729,51 +2351,14 @@ with tabs[4]:
 
 
 # ═══════════════════════════════════════════════════════════
-#  TERMS & OPEN SOURCE LICENSES DIALOG + FOOTER
+#  FOOTER
 # ═══════════════════════════════════════════════════════════
-@st.dialog("📜 사용약관 및 오픈소스 라이선스", width="large")
-def show_terms_dialog():
-    terms_html = (
-        '<div class="terms-rule-box"><b>제1조 (목적)</b><br>'
-        '본 약관은 NewsPulse 뉴스 인텔리전스 대시보드(이하 "서비스")의 이용 조건 및 절차, 운영자와 이용자 간의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.</div>'
-        '<div class="terms-rule-box"><b>제2조 (서비스 내용 및 데이터 출처)</b><br>'
-        '본 서비스는 네이버 검색 오픈 API(NCP API Gateway)를 통해 실시간 뉴스 메타데이터(제목, 요약, 링크, 발행일)를 수집·시각화합니다. 개별 기사의 저작권 및 내용에 대한 권리는 각 언론사 및 원저작권자에게 귀속됩니다.</div>'
-        '<div class="terms-rule-box"><b>제3조 (이용자의 의무 및 저작권 준수)</b><br>'
-        '이용자는 본 서비스를 통해 조회하거나 다운로드(CSV/Markdown)한 뉴스 데이터를 대한민국 저작권법 및 관련 법령이 허용하는 범위 내에서만 이용해야 하며, 무단 전재·재배포·상업적 도용으로 발생하는 민·형사상 책임은 전적으로 이용자 본인에게 있습니다.</div>'
-        '<div class="terms-rule-box"><b>제4조 (자동 분석 결과 및 기술적 면책)</b><br>'
-        '본 서비스가 제공하는 키워드 추출, 감성 분석, 유사 기사 클러스터링 및 요약 브리핑은 자동화된 참고 정보일 뿐이며, 정확성·완전성·투자 판단 등에 대해 보증하지 않습니다. 외부 API 장애 또는 호출 한도 초과로 인한 서비스 중단에 대해 운영자는 책임을 지지 않습니다.</div>'
-        '<div class="terms-rule-box"><b>제5조 (개인정보 및 세션 데이터)</b><br>'
-        '이용자의 검색 기록·스크랩 목록은 현재 브라우저 세션 메모리에만 임시 보관되며, 운영자의 외부 서버에 영구 저장되거나 제3자에게 제공되지 않습니다.</div>'
-        '<div class="terms-rule-box"><b>📦 오픈소스 라이선스 고지 (Open Source Licenses)</b><br>'
-        '본 서비스는 아래 오픈소스 소프트웨어 및 폰트를 기반으로 제작되었습니다.'
-        '<table class="oss-table"><thead><tr><th>라이브러리 / 리소스</th><th>용도</th><th>라이선스</th></tr></thead><tbody>'
-        '<tr><td><b>Python</b></td><td>런타임 환경</td><td>PSF License</td></tr>'
-        '<tr><td><b>Streamlit</b></td><td>웹 대시보드 프레임워크</td><td>Apache License 2.0</td></tr>'
-        '<tr><td><b>Pandas</b></td><td>데이터 정제 및 통계 분석</td><td>BSD 3-Clause License</td></tr>'
-        '<tr><td><b>Plotly</b></td><td>인터랙티브 데이터 시각화</td><td>MIT License</td></tr>'
-        '<tr><td><b>python-dotenv</b></td><td>환경 변수(.env) 관리</td><td>BSD 3-Clause License</td></tr>'
-        '<tr><td><b>Pretendard / Noto Sans KR</b></td><td>다국어 웹 타이포그래피</td><td>SIL Open Font License 1.1</td></tr>'
-        '</tbody></table></div>'
-    )
-    st.markdown(terms_html, unsafe_allow_html=True)
-    if st.button("확인 (닫기)", key="close_terms_btn", width="stretch"):
-        st.rerun()
-
-
-st.markdown('<div class="app-footer-wrap"></div>', unsafe_allow_html=True)
-ft_l, ft_c, ft_r = st.columns([4.6, 1.35, 3.2], vertical_alignment="center")
-with ft_l:
-    st.markdown(
-        '<div class="footer-meta-text">Copyright © 2026 Kim Jeongman. All rights reserved. &nbsp;|&nbsp;</div>',
-        unsafe_allow_html=True,
-    )
-with ft_c:
-    if st.button("📜 사용약관", key="open_terms_footer_btn", width="stretch"):
-        show_terms_dialog()
-with ft_r:
-    st.markdown(
-        '<div class="footer-blog-wrap">&nbsp;|&nbsp;&nbsp;'
-        '<a href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer" class="footer-blog-link">'
-        '📗 Naver Blog</a></div>',
-        unsafe_allow_html=True,
-    )
+st.markdown(
+    '<div style="display:flex; justify-content:center; align-items:center; gap:10px; padding:14px 0; margin-top:16px; border-top:1px solid var(--box-border); font-size:13px; color:var(--text-secondary);">'
+    '<span>Copyright © 2026 Kim Jeongman. All rights reserved.</span>'
+    '<span style="opacity:0.45;">|</span>'
+    '<a href="https://blog.naver.com/jungman3" target="_blank" rel="noopener noreferrer" class="footer-blog-link">'
+    '📗 Naver Blog</a>'
+    '</div>',
+    unsafe_allow_html=True,
+)
