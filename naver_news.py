@@ -2345,9 +2345,10 @@ with tabs[4]:
             f"</tr>"
         )
     st.markdown(
-        f"<div class='data-table-wrap'><table class='data-table'>"
+        f"<div class='data-table-wrap' style='margin-bottom:16px; max-height:440px; overflow:auto; border:1px solid var(--box-border); border-radius:12px;'><table class='data-table'>"
         f"<thead><tr><th>#</th><th>제목</th><th>요약</th><th>언론사</th><th>감성</th><th>발행일</th><th>링크</th></tr></thead>"
-        f"<tbody>{''.join(rows_html)}</tbody></table></div>",
+        f"<tbody>{''.join(rows_html)}</tbody></table></div>"
+        f"<div style='height:8px;'></div>",
         unsafe_allow_html=True,
     )
 
