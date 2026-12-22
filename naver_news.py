@@ -1292,25 +1292,29 @@ st.markdown(
         overflow: hidden !important;
         pointer-events: none !important;
     }}
-    /* 상단 빈 요소(style, height=0 iframe, fixed sidebar 래퍼)가 차지하는 여백 제거 -> 사이드바(top:16px)와 제목 박스 상단 완벽 일치 */
-    [data-testid="stElementContainer"]:has(> .stMarkdown > div > style),
-    [data-testid="stElementContainer"]:has(> iframe[height="0"]),
+    /* 상단 빈 요소(style, height=0 iframe, fixed sidebar 래퍼)를 flex 흐름에서 완전히 제거 -> 사이드바(top:30px)와 제목 박스 상단(30px) 100% 일치 */
+    [data-testid="stElementContainer"]:has(style),
+    [data-testid="stElementContainer"]:has(iframe[height="0"]) {{
+        display: none !important;
+    }}
     [data-testid="stElementContainer"]:has(#v2g-sidebar) {{
-        position: absolute !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 0 !important;
         height: 0 !important;
-        min-height: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
         overflow: visible !important;
     }}
-    /* 본문 영역: 화면을 늘려도 사이드바와 항상 12px 간격 고정 */
+    /* 본문 영역: 상단 30px 여백, 화면을 늘려도 사이드바와 항상 12px 간격 고정 */
     [data-testid="stMainBlockContainer"],
     .main .block-container {{
         max-width: 1280px !important;
         margin: 0 auto !important;
-        padding-top: 16px !important;
+        padding-top: 30px !important;
         padding-right: 16px !important;
-        padding-bottom: 24px !important;
+        padding-bottom: 20px !important;
         padding-left: 248px !important;
         transition: padding-left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     }}
@@ -1342,12 +1346,12 @@ st.markdown(
         color: var(--text-primary) !important;
         fill: var(--text-primary) !important;
     }}
-    /* video_to_gif 동일 좌측 접이식 슬라이드 내비게이션 메뉴 (브라우저 확대 시 본문과 함께 중앙 이동하여 12px 간격 고정) */
+    /* video_to_gif 동일 좌측 접이식 슬라이드 내비게이션 메뉴 (상단 30px / 하단 20px 여백, 본문과 12px 간격 고정) */
     .v2g-sidebar {{
         position: fixed;
-        top: 16px;
+        top: 30px;
         left: max(16px, calc((100vw - 1280px) / 2 + 16px));
-        height: calc(100vh - 32px);
+        height: calc(100vh - 50px);
         width: { '220px' if st.session_state.nav_expanded else '48px' };
         background-color: var(--card-bg);
         border: 1px solid var(--box-border);
