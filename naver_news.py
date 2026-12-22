@@ -1680,192 +1680,194 @@ def show_donate_dialog():
 # ═══════════════════════════════════════════════════════════
 #  LEFT COLLAPSIBLE SLIDE NAV (app-common-slide-nav-spec)
 # ═══════════════════════════════════════════════════════════
-# 숨겨진 Streamlit 트리거 버튼 (오프스크린 배치, WebSocket rerun 전용)
-_open_dlg = None
-with st.container(key="v2g_hidden_triggers"):
-    if st.button("v2g_theme_light", key="v2g_btn_theme_light"):
-        st.session_state.theme = "light"
-        st.rerun()
-    if st.button("v2g_theme_dark", key="v2g_btn_theme_dark"):
-        st.session_state.theme = "dark"
-        st.rerun()
-    for _ak in ACCENT_PALETTES:
-        if st.button(f"v2g_accent_{_ak}", key=f"v2g_btn_accent_{_ak}"):
-            st.session_state.accent_color = _ak
+def render_left_slide_nav():
+    # 숨겨진 Streamlit 트리거 버튼 (오프스크린 배치, WebSocket rerun 전용)
+    _open_dlg = None
+    with st.container(key="v2g_hidden_triggers"):
+        if st.button("v2g_theme_light", key="v2g_btn_theme_light"):
+            st.session_state.theme = "light"
             st.rerun()
-    if st.button("v2g_terms", key="v2g_btn_terms"):
-        _open_dlg = "terms"
-    if st.button("v2g_privacy", key="v2g_btn_privacy"):
-        _open_dlg = "privacy"
-    if st.button("v2g_license", key="v2g_btn_license"):
-        _open_dlg = "license"
-    if st.button("v2g_help", key="v2g_btn_help"):
-        _open_dlg = "help"
-    if st.button("v2g_donate", key="v2g_btn_donate"):
-        _open_dlg = "donate"
+        if st.button("v2g_theme_dark", key="v2g_btn_theme_dark"):
+            st.session_state.theme = "dark"
+            st.rerun()
+        for _ak in ACCENT_PALETTES:
+            if st.button(f"v2g_accent_{_ak}", key=f"v2g_btn_accent_{_ak}"):
+                st.session_state.accent_color = _ak
+                st.rerun()
+        if st.button("v2g_terms", key="v2g_btn_terms"):
+            _open_dlg = "terms"
+        if st.button("v2g_privacy", key="v2g_btn_privacy"):
+            _open_dlg = "privacy"
+        if st.button("v2g_license", key="v2g_btn_license"):
+            _open_dlg = "license"
+        if st.button("v2g_help", key="v2g_btn_help"):
+            _open_dlg = "help"
+        if st.button("v2g_donate", key="v2g_btn_donate"):
+            _open_dlg = "donate"
 
-if _open_dlg == "terms":
-    show_terms_dialog()
-elif _open_dlg == "privacy":
-    show_privacy_dialog()
-elif _open_dlg == "license":
-    show_license_dialog()
-elif _open_dlg == "help":
-    show_help_dialog()
-elif _open_dlg == "donate":
-    show_donate_dialog()
+    if _open_dlg == "terms":
+        show_terms_dialog()
+    elif _open_dlg == "privacy":
+        show_privacy_dialog()
+    elif _open_dlg == "license":
+        show_license_dialog()
+    elif _open_dlg == "help":
+        show_help_dialog()
+    elif _open_dlg == "donate":
+        show_donate_dialog()
 
-_svg_menu = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><line x1="2.5" y1="5" x2="15.5" y2="5"/><line x1="2.5" y1="9" x2="15.5" y2="9"/><line x1="2.5" y1="13" x2="15.5" y2="13"/></svg>'
-_svg_sun = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><circle cx="9" cy="9" r="3.2"/><line x1="9" y1="2" x2="9" y2="4"/><line x1="9" y1="14" x2="9" y2="16"/><line x1="2" y1="9" x2="4" y2="9"/><line x1="14" y1="9" x2="16" y2="9"/><line x1="4.1" y1="4.1" x2="5.5" y2="5.5"/><line x1="12.5" y1="12.5" x2="13.9" y2="13.9"/><line x1="13.9" y1="4.1" x2="12.5" y2="5.5"/><line x1="5.5" y1="12.5" x2="4.1" y2="13.9"/></svg>'
-_svg_palette = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><path d="M9 2.2a6.8 6.8 0 1 0 0 13.6c1 0 1.6-.6 1.6-1.4 0-.4-.2-.8-.4-1.1-.2-.3-.3-.6-.3-1 0-.7.6-1.3 1.4-1.3h1.6a2.9 2.9 0 0 0 2.9-2.9A6.4 6.4 0 0 0 9 2.2z"/><circle cx="5.8" cy="8.2" r=".8"/><circle cx="7.6" cy="5.5" r=".8"/><circle cx="10.8" cy="5.5" r=".8"/><circle cx="12.6" cy="8.2" r=".8"/></svg>'
-_svg_doc = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><path d="M4.5 2.5h6l3 3v10h-9z"/><polyline points="10.5 2.5 10.5 5.5 13.5 5.5"/><line x1="6.5" y1="8.5" x2="11.5" y2="8.5"/><line x1="6.5" y1="11.5" x2="11.5" y2="11.5"/></svg>'
-_svg_lock = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><rect x="4" y="8" width="10" height="7.5" rx="1.5"/><path d="M6.2 8V5.8a2.8 2.8 0 0 1 5.6 0V8"/></svg>'
-_svg_license = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><circle cx="9" cy="7" r="4"/><path d="M6.8 10.5L6 15.5l3-1.6 3 1.6-.8-5"/></svg>'
-_svg_help = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5"/><path d="M7.2 7a1.9 1.9 0 0 1 3.7.6c0 1.2-1.9 1.6-1.9 2.8"/><circle cx="9" cy="13" r=".6"/></svg>'
-_svg_coffee = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><path d="M3.5 7.5h8.5v4.5a3.5 3.5 0 0 1-3.5 3.5H7a3.5 3.5 0 0 1-3.5-3.5z"/><path d="M12 8.5h1.5a1.8 1.8 0 0 1 0 3.6H12"/><line x1="5.5" y1="3" x2="5.5" y2="5"/><line x1="8" y1="2.5" x2="8" y2="5"/><line x1="10.5" y1="3" x2="10.5" y2="5"/></svg>'
+    _svg_menu = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><line x1="2.5" y1="5" x2="15.5" y2="5"/><line x1="2.5" y1="9" x2="15.5" y2="9"/><line x1="2.5" y1="13" x2="15.5" y2="13"/></svg>'
+    _svg_sun = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><circle cx="9" cy="9" r="3.2"/><line x1="9" y1="2" x2="9" y2="4"/><line x1="9" y1="14" x2="9" y2="16"/><line x1="2" y1="9" x2="4" y2="9"/><line x1="14" y1="9" x2="16" y2="9"/><line x1="4.1" y1="4.1" x2="5.5" y2="5.5"/><line x1="12.5" y1="12.5" x2="13.9" y2="13.9"/><line x1="13.9" y1="4.1" x2="12.5" y2="5.5"/><line x1="5.5" y1="12.5" x2="4.1" y2="13.9"/></svg>'
+    _svg_palette = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><path d="M9 2.2a6.8 6.8 0 1 0 0 13.6c1 0 1.6-.6 1.6-1.4 0-.4-.2-.8-.4-1.1-.2-.3-.3-.6-.3-1 0-.7.6-1.3 1.4-1.3h1.6a2.9 2.9 0 0 0 2.9-2.9A6.4 6.4 0 0 0 9 2.2z"/><circle cx="5.8" cy="8.2" r=".8"/><circle cx="7.6" cy="5.5" r=".8"/><circle cx="10.8" cy="5.5" r=".8"/><circle cx="12.6" cy="8.2" r=".8"/></svg>'
+    _svg_doc = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><path d="M4.5 2.5h6l3 3v10h-9z"/><polyline points="10.5 2.5 10.5 5.5 13.5 5.5"/><line x1="6.5" y1="8.5" x2="11.5" y2="8.5"/><line x1="6.5" y1="11.5" x2="11.5" y2="11.5"/></svg>'
+    _svg_lock = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><rect x="4" y="8" width="10" height="7.5" rx="1.5"/><path d="M6.2 8V5.8a2.8 2.8 0 0 1 5.6 0V8"/></svg>'
+    _svg_license = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><circle cx="9" cy="7" r="4"/><path d="M6.8 10.5L6 15.5l3-1.6 3 1.6-.8-5"/></svg>'
+    _svg_help = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5"/><path d="M7.2 7a1.9 1.9 0 0 1 3.7.6c0 1.2-1.9 1.6-1.9 2.8"/><circle cx="9" cy="13" r=".6"/></svg>'
+    _svg_coffee = '<svg class="v2g-nav-icon" viewBox="0 0 18 18"><path d="M3.5 7.5h8.5v4.5a3.5 3.5 0 0 1-3.5 3.5H7a3.5 3.5 0 0 1-3.5-3.5z"/><path d="M12 8.5h1.5a1.8 1.8 0 0 1 0 3.6H12"/><line x1="5.5" y1="3" x2="5.5" y2="5"/><line x1="8" y1="2.5" x2="8" y2="5"/><line x1="10.5" y1="3" x2="10.5" y2="5"/></svg>'
 
-_l_act = "active" if st.session_state.theme == "light" else ""
-_d_act = "active" if st.session_state.theme == "dark" else ""
-_theme_sub_html = (
-    f'<div class="v2g-nav-sublist" id="v2g-sub-theme" style="display:none;">'
-    f'<button type="button" data-v2g-trigger="v2g_btn_theme_light" class="v2g-nav-sub-btn {_l_act}" style="border-top:none;border-right:none;border-bottom:none;background:transparent;text-align:left;cursor:pointer;">라이트</button>'
-    f'<button type="button" data-v2g-trigger="v2g_btn_theme_dark" class="v2g-nav-sub-btn {_d_act}" style="border-top:none;border-right:none;border-bottom:none;background:transparent;text-align:left;cursor:pointer;">다크</button>'
-    f'</div>'
-)
+    _l_act = "active" if st.session_state.theme == "light" else ""
+    _d_act = "active" if st.session_state.theme == "dark" else ""
+    _theme_sub_html = (
+        f'<div class="v2g-nav-sublist" id="v2g-sub-theme" style="display:none;">'
+        f'<button type="button" data-v2g-trigger="v2g_btn_theme_light" class="v2g-nav-sub-btn {_l_act}" style="border-top:none;border-right:none;border-bottom:none;background:transparent;text-align:left;cursor:pointer;">라이트</button>'
+        f'<button type="button" data-v2g-trigger="v2g_btn_theme_dark" class="v2g-nav-sub-btn {_d_act}" style="border-top:none;border-right:none;border-bottom:none;background:transparent;text-align:left;cursor:pointer;">다크</button>'
+        f'</div>'
+    )
 
-_accent_items = "".join(
-    f'<button type="button" data-v2g-trigger="v2g_btn_accent_{k}" class="v2g-nav-sub-btn {"active" if st.session_state.accent_color == k else ""}" style="border-top:none;border-right:none;border-bottom:none;background:transparent;text-align:left;cursor:pointer;">{v["label"]}</button>'
-    for k, v in ACCENT_PALETTES.items()
-)
-_accent_sub_html = f'<div class="v2g-nav-sublist" id="v2g-sub-accent" style="display:none;">{_accent_items}</div>'
+    _accent_items = "".join(
+        f'<button type="button" data-v2g-trigger="v2g_btn_accent_{k}" class="v2g-nav-sub-btn {"active" if st.session_state.accent_color == k else ""}" style="border-top:none;border-right:none;border-bottom:none;background:transparent;text-align:left;cursor:pointer;">{v["label"]}</button>'
+        for k, v in ACCENT_PALETTES.items()
+    )
+    _accent_sub_html = f'<div class="v2g-nav-sublist" id="v2g-sub-accent" style="display:none;">{_accent_items}</div>'
 
-_sidebar_html = (
-    f'<aside class="v2g-sidebar" id="v2g-sidebar">'
-    f'  <div class="v2g-nav-top">'
-    f'    <button type="button" data-v2g-toggle="sidebar" class="v2g-nav-item" style="border:none;background:transparent;" title="메뉴 접기/펼치기">'
-    f'      <span class="v2g-nav-icon-wrap">{_svg_menu}</span>'
-    f'      <span class="v2g-nav-label v2g-nav-header-text">설정</span>'
-    f'    </button>'
-    f'    <button type="button" data-v2g-group="v2g-sub-theme" class="v2g-nav-item" style="border:none;background:transparent;" title="화면 모드">'
-    f'      <span class="v2g-nav-icon-wrap">{_svg_sun}</span>'
-    f'      <span class="v2g-nav-label">화면 모드</span>'
-    f'    </button>'
-    f'    {_theme_sub_html}'
-    f'    <button type="button" data-v2g-group="v2g-sub-accent" class="v2g-nav-item" style="border:none;background:transparent;" title="테마 색상">'
-    f'      <span class="v2g-nav-icon-wrap">{_svg_palette}</span>'
-    f'      <span class="v2g-nav-label">테마 색상</span>'
-    f'    </button>'
-    f'    {_accent_sub_html}'
-    f'  </div>'
-    f'  <div class="v2g-nav-bottom">'
-    f'    <div class="v2g-nav-sep"></div>'
-    f'    <button type="button" data-v2g-trigger="v2g_btn_terms" class="v2g-nav-item" style="border:none;background:transparent;" title="이용 약관">'
-    f'      <span class="v2g-nav-icon-wrap">{_svg_doc}</span>'
-    f'      <span class="v2g-nav-label">이용 약관</span>'
-    f'    </button>'
-    f'    <button type="button" data-v2g-trigger="v2g_btn_privacy" class="v2g-nav-item" style="border:none;background:transparent;" title="개인정보 보호">'
-    f'      <span class="v2g-nav-icon-wrap">{_svg_lock}</span>'
-    f'      <span class="v2g-nav-label">개인정보 보호</span>'
-    f'    </button>'
-    f'    <button type="button" data-v2g-trigger="v2g_btn_license" class="v2g-nav-item" style="border:none;background:transparent;" title="오픈소스 라이선스">'
-    f'      <span class="v2g-nav-icon-wrap">{_svg_license}</span>'
-    f'      <span class="v2g-nav-label">오픈소스 라이선스</span>'
-    f'    </button>'
-    f'    <button type="button" data-v2g-trigger="v2g_btn_help" class="v2g-nav-item" style="border:none;background:transparent;" title="사용 방법">'
-    f'      <span class="v2g-nav-icon-wrap">{_svg_help}</span>'
-    f'      <span class="v2g-nav-label">사용 방법</span>'
-    f'    </button>'
-    f'    <button type="button" data-v2g-trigger="v2g_btn_donate" class="v2g-nav-item v2g-donate-btn" style="border:none;background:transparent;" title="개발자 후원">'
-    f'      <span class="v2g-nav-icon-wrap">{_svg_coffee}</span>'
-    f'      <span class="v2g-nav-label">개발자 후원</span>'
-    f'    </button>'
-    f'  </div>'
-    f'</aside>'
-)
-st.markdown(_sidebar_html, unsafe_allow_html=True)
+    _sidebar_html = (
+        f'<aside class="v2g-sidebar" id="v2g-sidebar">'
+        f'  <div class="v2g-nav-top">'
+        f'    <button type="button" data-v2g-toggle="sidebar" class="v2g-nav-item" style="border:none;background:transparent;" title="메뉴 접기/펼치기">'
+        f'      <span class="v2g-nav-icon-wrap">{_svg_menu}</span>'
+        f'      <span class="v2g-nav-label v2g-nav-header-text">설정</span>'
+        f'    </button>'
+        f'    <button type="button" data-v2g-group="v2g-sub-theme" class="v2g-nav-item" style="border:none;background:transparent;" title="화면 모드">'
+        f'      <span class="v2g-nav-icon-wrap">{_svg_sun}</span>'
+        f'      <span class="v2g-nav-label">화면 모드</span>'
+        f'    </button>'
+        f'    {_theme_sub_html}'
+        f'    <button type="button" data-v2g-group="v2g-sub-accent" class="v2g-nav-item" style="border:none;background:transparent;" title="테마 색상">'
+        f'      <span class="v2g-nav-icon-wrap">{_svg_palette}</span>'
+        f'      <span class="v2g-nav-label">테마 색상</span>'
+        f'    </button>'
+        f'    {_accent_sub_html}'
+        f'  </div>'
+        f'  <div class="v2g-nav-bottom">'
+        f'    <div class="v2g-nav-sep"></div>'
+        f'    <button type="button" data-v2g-trigger="v2g_btn_terms" class="v2g-nav-item" style="border:none;background:transparent;" title="이용 약관">'
+        f'      <span class="v2g-nav-icon-wrap">{_svg_doc}</span>'
+        f'      <span class="v2g-nav-label">이용 약관</span>'
+        f'    </button>'
+        f'    <button type="button" data-v2g-trigger="v2g_btn_privacy" class="v2g-nav-item" style="border:none;background:transparent;" title="개인정보 보호">'
+        f'      <span class="v2g-nav-icon-wrap">{_svg_lock}</span>'
+        f'      <span class="v2g-nav-label">개인정보 보호</span>'
+        f'    </button>'
+        f'    <button type="button" data-v2g-trigger="v2g_btn_license" class="v2g-nav-item" style="border:none;background:transparent;" title="오픈소스 라이선스">'
+        f'      <span class="v2g-nav-icon-wrap">{_svg_license}</span>'
+        f'      <span class="v2g-nav-label">오픈소스 라이선스</span>'
+        f'    </button>'
+        f'    <button type="button" data-v2g-trigger="v2g_btn_help" class="v2g-nav-item" style="border:none;background:transparent;" title="사용 방법">'
+        f'      <span class="v2g-nav-icon-wrap">{_svg_help}</span>'
+        f'      <span class="v2g-nav-label">사용 방법</span>'
+        f'    </button>'
+        f'    <button type="button" data-v2g-trigger="v2g_btn_donate" class="v2g-nav-item v2g-donate-btn" style="border:none;background:transparent;" title="개발자 후원">'
+        f'      <span class="v2g-nav-icon-wrap">{_svg_coffee}</span>'
+        f'      <span class="v2g-nav-label">개발자 후원</span>'
+        f'    </button>'
+        f'  </div>'
+        f'</aside>'
+    )
+    st.markdown(_sidebar_html, unsafe_allow_html=True)
 
-# 부모 DOM에 실제 실행되는 JS 이벤트 바인딩 (st.markdown은 <script>를 실행하지 않으므로 components.html 사용)
-components.html(
-    """
-    <script>
-    (function() {
-        const doc = window.parent.document;
-        const win = window.parent;
-        if (typeof win.__v2gExpanded === "undefined") {
-            win.__v2gExpanded = true;
-        }
-        if (typeof win.__v2gOpenGroup === "undefined") {
-            win.__v2gOpenGroup = "";
-        }
-
-        function applySidebarState() {
-            const sb = doc.getElementById("v2g-sidebar");
-            if (!sb) return;
-            const exp = !!win.__v2gExpanded;
-            sb.style.width = exp ? "220px" : "48px";
-            sb.querySelectorAll(".v2g-nav-label").forEach(el => {
-                el.style.opacity = exp ? "1" : "0";
-            });
-            sb.querySelectorAll(".v2g-nav-sublist").forEach(el => {
-                el.style.display = (exp && win.__v2gOpenGroup === el.id) ? "flex" : "none";
-            });
-            const block = doc.querySelector('[data-testid="stMainBlockContainer"]') || doc.querySelector(".main .block-container");
-            if (block && win.innerWidth > 768) {
-                block.style.setProperty("padding-left", exp ? "248px" : "76px", "important");
+    # 부모 DOM에 실제 실행되는 JS 이벤트 바인딩 (st.markdown은 <script>를 실행하지 않으므로 components.html 사용)
+    components.html(
+        """
+        <script>
+        (function() {
+            const doc = window.parent.document;
+            const win = window.parent;
+            if (typeof win.__v2gExpanded === "undefined") {
+                win.__v2gExpanded = true;
             }
-        }
+            if (typeof win.__v2gOpenGroup === "undefined") {
+                win.__v2gOpenGroup = "";
+            }
 
-        function bindSidebar() {
-            applySidebarState();
-            if (win.__v2gDocBound) return;
-            win.__v2gDocBound = true;
-
-            doc.addEventListener("click", function(e) {
+            function applySidebarState() {
                 const sb = doc.getElementById("v2g-sidebar");
-                if (!sb || !sb.contains(e.target)) return;
-                const btn = e.target.closest("button");
-                if (!btn) return;
-                e.preventDefault();
-                e.stopPropagation();
-
-                if (btn.dataset.v2gToggle === "sidebar") {
-                    win.__v2gExpanded = !win.__v2gExpanded;
-                    if (!win.__v2gExpanded) {
-                        win.__v2gOpenGroup = "";
-                    }
-                    applySidebarState();
-                    return;
+                if (!sb) return;
+                const exp = !!win.__v2gExpanded;
+                sb.style.width = exp ? "220px" : "48px";
+                sb.querySelectorAll(".v2g-nav-label").forEach(el => {
+                    el.style.opacity = exp ? "1" : "0";
+                });
+                sb.querySelectorAll(".v2g-nav-sublist").forEach(el => {
+                    el.style.display = (exp && win.__v2gOpenGroup === el.id) ? "flex" : "none";
+                });
+                const block = doc.querySelector('[data-testid="stMainBlockContainer"]') || doc.querySelector(".main .block-container");
+                if (block && win.innerWidth > 768) {
+                    block.style.setProperty("padding-left", exp ? "248px" : "76px", "important");
                 }
+            }
 
-                if (btn.dataset.v2gGroup) {
-                    const gid = btn.dataset.v2gGroup;
-                    if (!win.__v2gExpanded) {
-                        win.__v2gExpanded = true;
-                        win.__v2gOpenGroup = gid;
-                    } else {
-                        win.__v2gOpenGroup = (win.__v2gOpenGroup === gid) ? "" : gid;
+            function bindSidebar() {
+                applySidebarState();
+                if (win.__v2gDocBound) return;
+                win.__v2gDocBound = true;
+
+                doc.addEventListener("click", function(e) {
+                    const sb = doc.getElementById("v2g-sidebar");
+                    if (!sb || !sb.contains(e.target)) return;
+                    const btn = e.target.closest("button");
+                    if (!btn) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    if (btn.dataset.v2gToggle === "sidebar") {
+                        win.__v2gExpanded = !win.__v2gExpanded;
+                        if (!win.__v2gExpanded) {
+                            win.__v2gOpenGroup = "";
+                        }
+                        applySidebarState();
+                        return;
                     }
-                    applySidebarState();
-                    return;
-                }
 
-                if (btn.dataset.v2gTrigger) {
-                    const keyCls = ".st-key-" + btn.dataset.v2gTrigger + " button";
-                    const targetBtn = doc.querySelector(keyCls);
-                    if (targetBtn) {
-                        targetBtn.click();
+                    if (btn.dataset.v2gGroup) {
+                        const gid = btn.dataset.v2gGroup;
+                        if (!win.__v2gExpanded) {
+                            win.__v2gExpanded = true;
+                            win.__v2gOpenGroup = gid;
+                        } else {
+                            win.__v2gOpenGroup = (win.__v2gOpenGroup === gid) ? "" : gid;
+                        }
+                        applySidebarState();
+                        return;
                     }
-                }
-            });
-        }
 
-        bindSidebar();
-        setTimeout(bindSidebar, 150);
-    })();
-    </script>
-    """,
-    height=0,
-)
+                    if (btn.dataset.v2gTrigger) {
+                        const keyCls = ".st-key-" + btn.dataset.v2gTrigger + " button";
+                        const targetBtn = doc.querySelector(keyCls);
+                        if (targetBtn) {
+                            targetBtn.click();
+                        }
+                    }
+                });
+            }
+
+            bindSidebar();
+            setTimeout(bindSidebar, 150);
+        })();
+        </script>
+        """,
+        height=0,
+    )
+
 
 if st.session_state.news_df.empty and not st.session_state.last_searched:
     with st.spinner("초기 뉴스 데이터를 불러오는 중..."):
@@ -2378,3 +2380,5 @@ st.markdown(
     '</div>',
     unsafe_allow_html=True,
 )
+
+render_left_slide_nav()
